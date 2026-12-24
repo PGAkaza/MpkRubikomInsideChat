@@ -23,6 +23,48 @@ namespace CorpChatApp.Tests
     {
         private static async Task InterfaceTests()
         {
+            await Test("Latest stable version from Git tags", () =>
+            {
+                var tags = "a\trefs/tags/v1.9.0\nb\trefs/tags/v1.10.0\nc\trefs/tags/v2.0.0-beta\nd\trefs/heads/v9.0.0";
+                Check(UpdateChecker.LatestTag(tags) == new Version(1, 10, 0), "version sort");
+                Check(UpdateChecker.LatestTag("") == null, "no tags");
+            });
+            await Test("Update interval, persistence and manual checks", async () =>
+            {
+                int calls = 0;
+                var pending = new TaskCompletionSource<Version>();
+                using (var checker = new UpdateChecker(() => { calls++; return pending.Task; }))
+                try
+                {
+                    Check(!checker.Save(true, 0) && !checker.Save(true, 43201), "interval bounds");
+                    Check(checker.Save(true, 75) && checker.Busy, "automatic check");
+                    await checker.CheckAsync();
+                    Check(calls == 1, "concurrent requests");
+                    pending.SetResult(new Version(99, 0, 0));
+                    await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                    Check(checker.Notice != null && !checker.Busy, "new version");
+                    Properties.Settings.Default.Reload();
+                    using (var restored = new UpdateChecker())
+                        Check(restored.Enabled && restored.Minutes == 75, "reload interval");
+                    Check(checker.Save(false, 75) && calls == 1, "stop timer");
+                    await checker.CheckAsync();
+                    Check(calls == 2, "manual check");
+                }
+                finally { Properties.Settings.Default.Reset(); }
+            });
+            await Test("Empty repository and update failures", async () =>
+            {
+                using (var checker = new UpdateChecker(() => Task.FromResult<Version>(null)))
+                {
+                    await checker.CheckAsync();
+                    Check(checker.Notice == null && checker.Status.Contains("не опубликованы"), "no versions");
+                }
+                using (var checker = new UpdateChecker(() => Task.FromException<Version>(new IOException())))
+                {
+                    await checker.CheckAsync();
+                    Check(!checker.Busy && checker.Status.Contains("Не удалось"), "failure status");
+                }
+            });
             await Test("Tray icon resource and disposal", () =>
             {
                 using (var tray = new TrayIcon()) Check(!tray.Visible, "unexpected tray state");
@@ -149,12 +191,19 @@ namespace CorpChatApp.Tests
                               window.MessagesList.ItemContainerGenerator.ContainerFromIndex(0) != null, "chat layout");
                         var presence = new PresenceController();
                         var chat = Chat(NewStore(), people, presence);
-                        foreach (var page in new Page[] { new AppearancePage(), new GeneralPage(), new NetworkPage(), new BroadcastHistoryPage(chat) })
+                        using (var checker = new UpdateChecker(() => Task.FromResult(UpdateChecker.Current)))
+                        foreach (var page in new Page[] { new AppearancePage(), new GeneralPage(), new NetworkPage(), new UpdatesPage(checker), new BroadcastHistoryPage(chat) })
                         {
                             Check(page.Style != null, "page style");
                             page.Background = (Brush)palette["ContentBackgroundBrush"];
                             page.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
                             await Render(page, theme + "-" + page.GetType().Name);
+                            if (page is UpdatesPage updates)
+                            {
+                                Check(!updates.Hours.IsEnabled && updates.CheckNow.IsEnabled, "manual only");
+                                updates.AutoCheck.IsChecked = true;
+                                Check(updates.Hours.IsEnabled && updates.Minutes.IsEnabled, "period controls");
+                            }
                             page.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
                         }
                         var broadcast = new BroadcastWindow(chat, people, presence);

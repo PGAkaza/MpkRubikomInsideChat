@@ -74,6 +74,14 @@
     <Compile Include="Modules\BroadcastNotices.cs" />
     <Compile Include="Modules\SingleInstance.cs" />
     <Compile Include="Modules\TrayIcon.cs" />
+    <Compile Include="Modules\UpdateChecker.cs" />
+    <Compile Include="Pages\UpdatesPage.xaml.cs">
+      <DependentUpon>UpdatesPage.xaml</DependentUpon>
+    </Compile>
+    <Page Include="Pages\UpdatesPage.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
     <Resource Include="Assets\Rubikom.ico" />
     <Compile Include="Modules\Files\FileUpdate.cs" />
     <Compile Include="Modules\Files\ChatAttachment.cs" />

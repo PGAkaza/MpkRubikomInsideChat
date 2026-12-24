@@ -148,8 +148,10 @@
                     <TextBlock x:Name="PeopleEmptyHint" Grid.Row="1" Text="Другие клиенты не найдены"
                                DataContext="{Binding ElementName=PeopleList}"
                                Style="{StaticResource EmptyListHint}"/>
-                    <TextBlock x:Name="NetworkStatus" Grid.Row="2" Margin="4,4,4,0"
-                               Visibility="Collapsed" Style="{StaticResource StatusText}"/>
+                    <StackPanel Grid.Row="2" Margin="4,0">
+                        <TextBlock x:Name="UpdateNotice" Visibility="Collapsed" Style="{StaticResource StatusText}"/>
+                        <TextBlock x:Name="NetworkStatus" Visibility="Collapsed" Style="{StaticResource StatusText}"/>
+                    </StackPanel>
                     <Grid Grid.Row="3" Margin="2,6,2,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
@@ -216,6 +218,12 @@
                     <StackPanel Style="{StaticResource SettingsSectionContent}">
                         <TextBlock Text="&#xE774;" Style="{StaticResource NavigationGlyph}"/>
                         <TextBlock Text="Сетевые настройки" Style="{StaticResource NavigationText}"/>
+                    </StackPanel>
+                </ListViewItem>
+                <ListViewItem Tag="Updates">
+                    <StackPanel Style="{StaticResource SettingsSectionContent}">
+                        <TextBlock Text="&#xE895;" Style="{StaticResource NavigationGlyph}"/>
+                        <TextBlock Text="Обновления" Style="{StaticResource NavigationText}"/>
                     </StackPanel>
                 </ListViewItem>
             </ListView>

@@ -34,6 +34,7 @@ namespace CorpChatApp.Windows
         private readonly PersonalCollection _people = new PersonalCollection();
         private readonly PresenceController _presence = new PresenceController();
         private readonly BroadcastNotices _notices = new BroadcastNotices();
+        private readonly UpdateChecker _updates = new UpdateChecker();
         private ChatHandler _chat;
         private ChatNetworkSession _network;
         private TrayIcon _tray;
@@ -89,6 +90,7 @@ namespace CorpChatApp.Windows
         protected override void OnClosed(EventArgs e)
         {
             _closed = true;
+            _updates.Dispose();
             _presence.Changed -= UpdatePresenceControls;
             ApplicationPreferences.TrayModeChanged -= UpdateTrayVisibility;
             if (_network != null)
@@ -110,6 +112,12 @@ namespace CorpChatApp.Windows
             ApplicationPreferences.TrayModeChanged += UpdateTrayVisibility;
             UpdateTrayVisibility(ApplicationPreferences.Load().MinimizeToTray);
             Show();
+            _updates.Changed += () =>
+            {
+                UpdateNotice.Text = _updates.Notice;
+                UpdateNotice.Visibility = _updates.Notice == null ? Visibility.Collapsed : Visibility.Visible;
+            };
+            _updates.Start();
 
             try
             {
@@ -601,6 +609,9 @@ namespace CorpChatApp.Windows
                     break;
                 case "Network":
                     PageFrame.Navigate(new NetworkPage());
+                    break;
+                case "Updates":
+                    PageFrame.Navigate(new UpdatesPage(_updates));
                     break;
             }
         }

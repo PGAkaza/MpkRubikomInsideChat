@@ -106,6 +106,8 @@ namespace CorpChatApp.Modules.Preferences
                 Window = placement,
                 ServerAddress = network.ServerAddress,
                 DiscoveryPort = network.ServerPort,
+                CheckForUpdates = Settings.Default.CheckForUpdates,
+                UpdateIntervalMinutes = Settings.Default.UpdateIntervalMinutes,
                 MinimizeToTray = Load().MinimizeToTray,
                 LaunchAtStartup = WindowsStartup.ReadEnabled(),
                 CustomThemeColors = colors.Count == 0 ? null : colors
@@ -174,6 +176,12 @@ namespace CorpChatApp.Modules.Preferences
 
             [DataMember(Name = "customThemeColors", Order = 8, EmitDefaultValue = false)]
             public Dictionary<string, string> CustomThemeColors { get; set; }
+
+            [DataMember(Name = "checkForUpdates", Order = 9)]
+            public bool CheckForUpdates { get; set; }
+
+            [DataMember(Name = "updateIntervalMinutes", Order = 10)]
+            public int UpdateIntervalMinutes { get; set; }
         }
     }
 }

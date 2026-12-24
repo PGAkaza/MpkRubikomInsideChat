@@ -19,6 +19,22 @@ namespace CorpChatApp.Properties
 
         private static Settings defaultInstance = ((Settings)(global::System.Configuration.ApplicationSettingsBase.Synchronized(new Settings())));
 
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        public bool CheckForUpdates
+        {
+            get { return (bool)this["CheckForUpdates"]; }
+            set { this["CheckForUpdates"] = value; }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("1440")]
+        public int UpdateIntervalMinutes
+        {
+            get { return (int)this["UpdateIntervalMinutes"]; }
+            set { this["UpdateIntervalMinutes"] = value; }
+        }
+
         public static Settings Default
         {
             get
