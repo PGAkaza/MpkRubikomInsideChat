@@ -52,6 +52,7 @@
     <Reference Include="System.Xml.Linq" />
     <Reference Include="System.Data.DataSetExtensions" />
     <Reference Include="System.Net.Http" />
+    <Reference Include="System.IO.Compression" />
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Xaml">
       <RequiredTargetFramework>4.0</RequiredTargetFramework>
@@ -75,6 +76,14 @@
     <Compile Include="Modules\SingleInstance.cs" />
     <Compile Include="Modules\TrayIcon.cs" />
     <Compile Include="Modules\UpdateChecker.cs" />
+    <Compile Include="Modules\UpdatePackage.cs" />
+    <Compile Include="Modules\UpdateInstaller.cs" />
+    <EmbeddedResource Include="Updates\PublicKey.xml">
+      <LogicalName>UpdatePublicKey.xml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Updates\Files.txt">
+      <LogicalName>UpdateFiles.txt</LogicalName>
+    </EmbeddedResource>
     <Compile Include="Pages\UpdatesPage.xaml.cs">
       <DependentUpon>UpdatesPage.xaml</DependentUpon>
     </Compile>

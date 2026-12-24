@@ -117,6 +117,7 @@ namespace CorpChatApp.Windows
                 UpdateNotice.Text = _updates.Notice;
                 UpdateNotice.Visibility = _updates.Notice == null ? Visibility.Collapsed : Visibility.Visible;
             };
+            _updates.RestartRequested += ExitApplication;
             _updates.Start();
 
             try

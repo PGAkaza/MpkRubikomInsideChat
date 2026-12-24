@@ -1,11 +1,10 @@
 using CorpChatApp.Modules.Preferences;
 using CorpChatApp.Properties;
 using System;
-using System.ComponentModel;
 using System.Configuration;
 using System.Diagnostics;
-using System.IO;
-using System.Linq;
+using System.Threading;
+using CorpChatApp.Modules.Diagnostics;
 using System.Threading.Tasks;
 using System.Windows.Threading;
 
@@ -15,7 +14,13 @@ namespace CorpChatApp.Modules
     {
         private readonly DispatcherTimer _timer = new DispatcherTimer();
         private readonly Func<Task<Version>> _readLatest;
+        private const string Source = "https://raw.githubusercontent.com/PGAkaza/MpkRubikomInsideChat/updates/";
+        private readonly CancellationTokenSource _lifetime = new CancellationTokenSource();
+        private UpdatePackage _package;
         private bool _disposed;
+        public bool CanInstall => Notice != null;
+        public bool Installing { get; private set; }
+        public event Action RestartRequested;
         public static readonly Version Current = new Version(FileVersionInfo.GetVersionInfo(typeof(UpdateChecker).Assembly.Location).FileVersion);
         public bool Enabled { get; private set; }
         public int Minutes { get; private set; } = 1440;
@@ -26,7 +31,7 @@ namespace CorpChatApp.Modules
 
         public UpdateChecker(Func<Task<Version>> readLatest = null)
         {
-            _readLatest = readLatest ?? (() => Task.Run(ReadTags));
+            _readLatest = readLatest ?? ReadLatestAsync;
             try
             {
                 Enabled = Settings.Default.CheckForUpdates;
@@ -68,15 +73,13 @@ namespace CorpChatApp.Modules
             {
                 var latest = await _readLatest();
                 Notice = latest != null && latest > Current ? $"Доступна версия {latest}." : null;
-                Status = Notice ?? (latest == null ? "Версии в репозитории пока не опубликованы." : "Установлена актуальная версия.");
+                Status = Notice ?? (latest == null ? "Версии пока не опубликованы." : "Установлена актуальная версия.");
             }
-            catch (Exception error) when (error is Win32Exception || error is IOException ||
-                                          error is UnauthorizedAccessException || error is TimeoutException ||
-                                          error is InvalidOperationException || error is ArgumentException ||
-                                          error is AggregateException || error is System.Security.SecurityException)
+            catch (Exception error)
             {
-                Status = error is FileNotFoundException ? "Git не найден. Установите Git для Windows и добавьте его в PATH."
-                    : "Не удалось проверить обновления. Проверьте подключение и доступ к GitHub по SSH.";
+                AppLog.Warning("Update check failed.", error);
+                Notice = null;
+                Status = "Не удалось проверить обновления. Проверьте подключение к GitHub.";
             }
             finally
             {
@@ -86,73 +89,49 @@ namespace CorpChatApp.Modules
             }
         }
 
-        internal static Version LatestTag(string output)
+        private async Task<Version> ReadLatestAsync()
         {
-            Version latest = null;
-            const string prefix = "refs/tags/v";
-            using (var lines = new StringReader(output))
-            {
-                string line;
-                while ((line = lines.ReadLine()) != null)
-                {
-                    int tab = line.IndexOf('\t');
-                    if (tab < 0) continue;
-                    string tag = line.Substring(tab + 1);
-                    if (!tag.StartsWith(prefix, StringComparison.Ordinal)) continue;
-                    if (Version.TryParse(tag.Substring(prefix.Length), out var v) && v.Build >= 0 && v.Revision == -1 &&
-                        (latest == null || v > latest))
-                        latest = v;
-                }
-            }
-            return latest;
+            _package = null;
+            _package = await UpdatePackage.ReadAsync(Source, _lifetime.Token);
+            return _package.Version;
         }
 
-        private static Version ReadTags()
+        public async Task InstallAsync()
         {
-            var git = (Environment.GetEnvironmentVariable("PATH") ?? "").Split(';')
-                .Select(path => path.Trim().Trim('"')).Where(Path.IsPathRooted)
-                .Select(path => Path.Combine(path, "git.exe")).FirstOrDefault(File.Exists);
-            if (git == null)
+            if (_disposed || Busy || !CanInstall || _package == null) return;
+            Installing = Busy = true;
+            Changed?.Invoke();
+            string stage = null;
+            try
             {
-                var finder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
-                    @"Microsoft Visual Studio\Installer\vswhere.exe");
-                if (File.Exists(finder))
-                    git = Run(new ProcessStartInfo(finder,
-                        @"-products * -latest -find ""Common7\IDE\CommonExtensions\Microsoft\TeamFoundation\Team Explorer\Git\cmd\git.exe""")).Trim();
+                var token = _lifetime.Token;
+                stage = await Task.Run(() => _package.StageAsync(AppDomain.CurrentDomain.BaseDirectory, token), token);
+                token.ThrowIfCancellationRequested();
+                UpdateInstaller.Launch(stage);
+                stage = null;
+                RestartRequested?.Invoke();
             }
-            if (!File.Exists(git)) throw new FileNotFoundException();
-            string ssh = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), @"System32\OpenSSH\ssh.exe").Replace('\\', '/');
-            var start = new ProcessStartInfo(git, "ls-remote --tags --refs git@github.com:PGAkaza/MpkRubikomInsideChat.git");
-            start.EnvironmentVariables["GIT_TERMINAL_PROMPT"] = "0";
-            start.EnvironmentVariables["GIT_SSH_COMMAND"] = $"\"{ssh}\" -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10";
-            return LatestTag(Run(start));
-        }
-
-        private static string Run(ProcessStartInfo start)
-        {
-            start.WorkingDirectory = Environment.SystemDirectory;
-            start.UseShellExecute = false;
-            start.CreateNoWindow = true;
-            start.RedirectStandardOutput = true;
-            start.RedirectStandardError = true;
-            using (var process = Process.Start(start))
+            catch (Exception error)
             {
-                var output = process.StandardOutput.ReadToEndAsync();
-                var errors = process.StandardError.ReadToEndAsync();
-                if (!process.WaitForExit(20000))
-                {
-                    process.Kill();
-                    throw new TimeoutException();
-                }
-                if (process.ExitCode != 0 || !Task.WaitAll(new Task[] { output, errors }, 2000))
-                    throw new IOException("Unable to read version information.");
-                return output.Result;
+                AppLog.Warning("Update preparation failed.", error);
+                Status = error is UnauthorizedAccessException
+                    ? "Нет прав на запись в папку приложения."
+                    : "Не удалось скачать или проверить пакет. Повторите проверку обновлений.";
+            }
+            finally
+            {
+                if (stage != null) UpdateInstaller.Cleanup(stage);
+                Installing = Busy = false;
+                if (!_disposed) Changed?.Invoke();
             }
         }
 
         public void Dispose()
         {
+            if (_disposed) return;
             _disposed = true;
+            _lifetime.Cancel();
+            _lifetime.Dispose();
             _timer.Stop();
         }
     }

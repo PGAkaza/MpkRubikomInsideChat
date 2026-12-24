@@ -1,0 +1,10 @@
+CorpChatApp.exe.config
+Emoji.Wpf.dll
+Stfu.dll
+System.ValueTuple.dll
+Typography.GlyphLayout.dll
+Typography.OpenFont.dll
+licenses/SQLite3MultipleCiphers.txt
+x64/sqlite3mc.dll
+x86/sqlite3mc.dll
+CorpChatApp.exe

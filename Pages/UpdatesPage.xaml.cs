@@ -28,7 +28,10 @@ namespace CorpChatApp.Pages
         private void Refresh()
         {
             CheckNow.IsEnabled = !_checker.Busy;
-            Result.Text = _checker.Busy ? "Проверяем обновления…" : _checker.Status;
+            Install.Visibility = _checker.CanInstall ? Visibility.Visible : Visibility.Collapsed;
+            Install.IsEnabled = !_checker.Busy;
+            Result.Text = _checker.Installing ? "Скачиваем и проверяем обновление…"
+                : _checker.Busy ? "Проверяем обновления…" : _checker.Status;
         }
 
         private void AutoCheck_Click(object sender, RoutedEventArgs e)
@@ -60,5 +63,13 @@ namespace CorpChatApp.Pages
         }
 
         private async void CheckNow_Click(object sender, RoutedEventArgs e) => await _checker.CheckAsync();
+
+        private async void Install_Click(object sender, RoutedEventArgs e)
+        {
+            if (MessageBox.Show(Window.GetWindow(this),
+                "Чат перезапустится, несохранённые черновики будут потеряны. Установить обновление?",
+                "Обновления", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes)
+                await _checker.InstallAsync();
+        }
     }
 }

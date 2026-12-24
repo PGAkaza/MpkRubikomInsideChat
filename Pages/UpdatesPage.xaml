@@ -26,9 +26,13 @@
                 <Button Content="Сохранить период" Style="{StaticResource SettingsButton}" Click="Save_Click"/>
             </StackPanel>
             <TextBlock x:Name="SaveStatus" Style="{StaticResource StatusText}"/>
-            <Button x:Name="CheckNow" Content="Проверить сейчас" Style="{StaticResource SettingsButton}" Click="CheckNow_Click"/>
+            <WrapPanel>
+                <Button x:Name="CheckNow" Content="Проверить сейчас" Style="{StaticResource SettingsButton}" Click="CheckNow_Click"/>
+                <Button x:Name="Install" Content="Обновить" Visibility="Collapsed" Style="{StaticResource SettingsButton}"
+                        Margin="8,20,0,0" Click="Install_Click"/>
+            </WrapPanel>
             <TextBlock x:Name="Result" Style="{StaticResource StatusText}"/>
-            <TextBlock Text="Для проверки нужны Git и доступ к репозиторию GitHub по SSH." Style="{StaticResource MutedText}"
+            <TextBlock Text="После установки чат перезапустится. История и настройки сохранятся." Style="{StaticResource MutedText}"
                        TextWrapping="Wrap" Margin="0,8,0,0"/>
         </StackPanel>
     </ScrollViewer>

@@ -23,11 +23,52 @@ namespace CorpChatApp.Tests
     {
         private static async Task InterfaceTests()
         {
-            await Test("Latest stable version from Git tags", () =>
+            string feed = Environment.GetEnvironmentVariable("CORPCHAT_TEST_FEED");
+            if (!string.IsNullOrWhiteSpace(feed))
+                await Test("Signed release download, staging and installation", async () =>
+                {
+                    var token = System.Threading.CancellationToken.None;
+                    var package = await UpdatePackage.ReadAsync(feed, token);
+                    string root = Directory.CreateDirectory(Path.Combine(Root, "signed")).FullName;
+                    string stage = await package.StageAsync(root, token);
+                    string exe = Path.Combine(root, "CorpChatApp.exe");
+                    File.WriteAllText(exe, "old");
+                    UpdateInstaller.ReplaceFiles(root, stage, () =>
+                        Check(System.Diagnostics.FileVersionInfo.GetVersionInfo(exe).FileVersion == package.Version + ".0", "version"));
+                    UpdateInstaller.Cleanup(stage);
+                    Check(UpdatePackage.Files.All(name => File.Exists(Path.Combine(root, name))), "complete installation");
+                    if (Directory.Exists(feed))
+                    {
+                        string bad = Directory.CreateDirectory(Path.Combine(Root, "invalid")).FullName;
+                        var json = File.ReadAllText(Path.Combine(feed, "latest.json"));
+                        File.WriteAllText(Path.Combine(bad, "latest.json"), json.Replace(package.Version.ToString(), "55.0.0"));
+                        try { await UpdatePackage.ReadAsync(bad, token); Check(false, "modified version accepted"); }
+                        catch (System.Security.Cryptography.CryptographicException) { }
+                        File.WriteAllText(Path.Combine(bad, "latest.json"), json);
+                        File.WriteAllText(Path.Combine(bad, $"CorpChatApp-{package.Version}.zip"), "invalid");
+                        var corrupt = await UpdatePackage.ReadAsync(bad, token);
+                        try { await corrupt.StageAsync(root, token); Check(false, "corrupt archive accepted"); }
+                        catch (System.Security.Cryptography.CryptographicException) { }
+                    }
+                });
+            await Test("Failed restart restores files and preserves chat data", () =>
             {
-                var tags = "a\trefs/tags/v1.9.0\nb\trefs/tags/v1.10.0\nc\trefs/tags/v2.0.0-beta\nd\trefs/heads/v9.0.0";
-                Check(UpdateChecker.LatestTag(tags) == new Version(1, 10, 0), "version sort");
-                Check(UpdateChecker.LatestTag("") == null, "no tags");
+                var root = Directory.CreateDirectory(Path.Combine(Root, "install")).FullName;
+                var stage = Directory.CreateDirectory(Path.Combine(root, ".update-" + Guid.NewGuid().ToString("N"))).FullName;
+                var history = Path.Combine(Directory.CreateDirectory(Path.Combine(root, "data")).FullName, "personal.db");
+                File.WriteAllText(history, "untouched");
+                foreach (var name in UpdatePackage.Files)
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(stage, name)));
+                    File.WriteAllText(Path.Combine(stage, name), "new");
+                }
+                var exe = Path.Combine(root, "CorpChatApp.exe");
+                File.WriteAllText(exe, "old");
+                ExpectIO(() => UpdateInstaller.ReplaceFiles(root, stage, () => { throw new IOException(); }));
+                Check(File.ReadAllText(exe) == "old" && !File.Exists(exe + ".config"), "rollback");
+                UpdateInstaller.ReplaceFiles(root, stage, () => Check(File.ReadAllText(exe) == "new", "restart"));
+                UpdateInstaller.Cleanup(stage);
+                Check(!Directory.Exists(stage) && File.ReadAllText(history) == "untouched", "cleanup");
             });
             await Test("Update interval, persistence and manual checks", async () =>
             {
@@ -191,7 +232,7 @@ namespace CorpChatApp.Tests
                               window.MessagesList.ItemContainerGenerator.ContainerFromIndex(0) != null, "chat layout");
                         var presence = new PresenceController();
                         var chat = Chat(NewStore(), people, presence);
-                        using (var checker = new UpdateChecker(() => Task.FromResult(UpdateChecker.Current)))
+                        using (var checker = new UpdateChecker(() => Task.FromResult(new Version(99, 0, 0))))
                         foreach (var page in new Page[] { new AppearancePage(), new GeneralPage(), new NetworkPage(), new UpdatesPage(checker), new BroadcastHistoryPage(chat) })
                         {
                             Check(page.Style != null, "page style");
@@ -201,6 +242,10 @@ namespace CorpChatApp.Tests
                             if (page is UpdatesPage updates)
                             {
                                 Check(!updates.Hours.IsEnabled && updates.CheckNow.IsEnabled, "manual only");
+                                Check(updates.Install.Visibility == Visibility.Collapsed, "install before check");
+                                await checker.CheckAsync();
+                                Check(updates.Install.Visibility == Visibility.Visible && updates.Install.IsEnabled, "available update");
+                                await Render(page, theme + "-Available");
                                 updates.AutoCheck.IsChecked = true;
                                 Check(updates.Hours.IsEnabled && updates.Minutes.IsEnabled, "period controls");
                             }

@@ -17,6 +17,11 @@ namespace CorpChatApp
 
         protected override async void OnStartup(StartupEventArgs e)
         {
+            if (UpdateInstaller.HandleStartup(e.Args))
+            {
+                Shutdown();
+                return;
+            }
             _instance = SingleInstance.Acquire();
             if (_instance == null)
             {
