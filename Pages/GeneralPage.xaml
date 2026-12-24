@@ -1,0 +1,23 @@
+﻿<Page x:Class="CorpChatApp.Pages.GeneralPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      Title="Общие" Style="{StaticResource AppPage}">
+    <ScrollViewer>
+        <StackPanel Style="{StaticResource SettingsContent}">
+            <TextBlock Text="Общие" Style="{StaticResource PageHeading}"/>
+
+            <ToggleButton x:Name="TopmostSwitch" Content="Поверх всех окон" Style="{StaticResource ToggleSwitch}"
+                          HorizontalAlignment="Left" Margin="0,16,0,0" Click="TopmostSwitch_Click"/>
+
+            <TextBlock Text="Работа в фоне" Style="{StaticResource FieldLabel}"/>
+            <CheckBox x:Name="TrayCheckBox" Content="Сворачивать и закрывать окно в трей"
+                      Click="TrayCheckBox_Click"/>
+            <CheckBox x:Name="StartupCheckBox" Content="Запускать при старте системы"
+                      Click="StartupCheckBox_Click"/>
+
+            <Button x:Name="ExportSettingsButton" Content="Экспорт настроек…"
+                    Style="{StaticResource SettingsButton}" Click="ExportSettings_Click"/>
+            <TextBlock x:Name="SettingsStatus" Style="{StaticResource StatusText}"/>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

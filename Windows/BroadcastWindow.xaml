@@ -1,0 +1,71 @@
+<windows:AppWindow x:Class="CorpChatApp.Windows.BroadcastWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:windows="clr-namespace:CorpChatApp.Windows"
+        xmlns:controls="clr-namespace:CorpChatApp.Modules"
+        Title="Многоадресное сообщение" Width="730" Height="480" MinWidth="500" MinHeight="320"
+        WindowStartupLocation="CenterOwner" AllowDrop="True" PreviewDragOver="Files_DragOver"
+        PreviewDrop="Files_Drop" PreviewKeyDown="Broadcast_PreviewKeyDown">
+    <Border Style="{StaticResource ContentPanel}">
+        <Grid Margin="5">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="7"/>
+                <ColumnDefinition Width="250"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <Border Style="{StaticResource ChatHeaderPanel}" Margin="0,0,0,5">
+                <TextBlock Text="Сообщение" Style="{StaticResource TitleText}" VerticalAlignment="Center"/>
+            </Border>
+            <controls:EmojiMessageInput x:Name="MessageBox" Grid.Row="1" Tag="Текст сообщения" AutomationProperties.Name="Текст сообщения"
+                     Padding="8" AcceptsReturn="True" VerticalContentAlignment="Stretch"
+                     VerticalScrollBarVisibility="Auto"/>
+            <ScrollViewer Grid.Row="2" MaxHeight="104">
+                <ItemsControl x:Name="FileList">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel Margin="0,4,0,0">
+                                <Button DockPanel.Dock="Right" Content="&#xE711;" Style="{StaticResource IconButton}" Height="28"
+                                        Focusable="True" ToolTip="Убрать вложение" AutomationProperties.Name="Убрать вложение" Click="RemoveFile_Click"/>
+                                <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            </DockPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+            <DockPanel Grid.Row="3" Margin="0,5,0,0">
+                <windows:EmojiPickerPopup x:Name="EmojiPicker"/>
+                <Button x:Name="SendButton" DockPanel.Dock="Right" Content="Отправить" Click="Send_Click"
+                        ToolTipService.ShowOnDisabled="True"/>
+                <Button x:Name="AttachButton" DockPanel.Dock="Left" Style="{StaticResource IconButton}" Content="&#xE723;" Focusable="True"
+                        ToolTip="Прикрепить файлы" AutomationProperties.Name="Прикрепить файлы" Click="AttachFiles_Click"/>
+                <Button DockPanel.Dock="Left" Style="{StaticResource IconButton}" Content="&#xE899;" Focusable="True"
+                        ToolTip="Выбрать эмодзи" AutomationProperties.Name="Выбрать эмодзи" Click="OpenEmojiPicker_Click"/>
+                <TextBlock x:Name="SendStatus" Style="{StaticResource StatusText}" VerticalAlignment="Center"
+                           Margin="0,0,8,0"/>
+            </DockPanel>
+
+            <Border Grid.Column="2" Style="{StaticResource ChatHeaderPanel}" Margin="0,0,0,5" Padding="12,0,0,0">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button Style="{StaticResource IconButton}" Focusable="True" Content="&#xE8B3;"
+                                ToolTip="Выделить всех" AutomationProperties.Name="Выделить всех" Click="SelectAll_Click"/>
+                        <Button Style="{StaticResource IconButton}" Focusable="True" Content="&#xE711;"
+                                ToolTip="Отменить выделение" AutomationProperties.Name="Отменить выделение" Click="UnselectAll_Click"/>
+                    </StackPanel>
+                    <TextBlock Text="Получатели" Style="{StaticResource TitleText}" VerticalAlignment="Center"/>
+                </DockPanel>
+            </Border>
+            <ListBox x:Name="RecipientsList" Grid.Column="2" Grid.Row="1" Grid.RowSpan="3"
+                     ItemTemplate="{StaticResource BroadcastRecipientTemplate}"/>
+            <TextBlock Grid.Column="2" Grid.Row="1" Grid.RowSpan="3" Text="Нет доступных получателей"
+                       Style="{StaticResource EmptyListHint}" DataContext="{Binding ElementName=RecipientsList}"/>
+        </Grid>
+    </Border>
+</windows:AppWindow>

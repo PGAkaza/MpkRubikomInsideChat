@@ -1,0 +1,26 @@
+<Page x:Class="CorpChatApp.Pages.BroadcastHistoryPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      Title="История многоадресных сообщений" Style="{StaticResource AppPage}">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="180"/>
+            <ColumnDefinition Width="10"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <TextBlock Text="Отправители" Style="{StaticResource TitleText}" Margin="0,0,0,6"/>
+        <TextBlock Grid.Column="2" Text="История многоадресных сообщений"
+                   Style="{StaticResource TitleText}" Margin="0,0,0,6"/>
+        <ListBox x:Name="SendersList" Grid.Row="1" DisplayMemberPath="FullName" SelectionChanged="Sender_SelectionChanged"/>
+        <TextBlock Grid.Row="1" Text="История пока пуста" Style="{StaticResource EmptyListHint}"
+                   DataContext="{Binding ElementName=SendersList}"/>
+        <ListBox x:Name="HistoryMessages" Grid.Row="1" Grid.Column="2" ItemTemplate="{StaticResource ChatMessageTemplate}"
+                 ItemContainerStyle="{StaticResource MessageListItem}"/>
+        <TextBlock x:Name="HistoryStatus" Grid.Row="2" Grid.ColumnSpan="3" Style="{StaticResource StatusText}"/>
+    </Grid>
+</Page>

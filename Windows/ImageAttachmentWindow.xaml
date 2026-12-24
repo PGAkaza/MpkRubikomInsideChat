@@ -1,0 +1,15 @@
+<windows:AppWindow x:Class="CorpChatApp.Windows.ImageAttachmentWindow"
+                   xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                   xmlns:windows="clr-namespace:CorpChatApp.Windows"
+                   Title="Отправка изображения" Width="420" SizeToContent="Height"
+                   ResizeMode="NoResize" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+    <Border Style="{StaticResource ContentPanel}">
+        <StackPanel Margin="12">
+            <TextBlock x:Name="FileLabel" Style="{StaticResource TitleText}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+            <Button Content="Сжать и отправить с просмотром" Click="Preview_Click"/>
+            <Button Content="Отправить файлом без сжатия" Click="Original_Click" Margin="0,5"/>
+            <Button Content="Отмена" IsCancel="True" HorizontalAlignment="Right"/>
+        </StackPanel>
+    </Border>
+</windows:AppWindow>

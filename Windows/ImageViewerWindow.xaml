@@ -1,0 +1,16 @@
+<windows:AppWindow x:Class="CorpChatApp.Windows.ImageViewerWindow"
+                   xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                   xmlns:windows="clr-namespace:CorpChatApp.Windows"
+                   Width="760" Height="540" MinWidth="320" MinHeight="220" WindowStartupLocation="CenterOwner"
+                   ShowCaption="False" ShowInTaskbar="False" ResizeMode="NoResize">
+    <Grid x:Name="Backdrop" Background="{DynamicResource WindowBackgroundBrush}"
+          MouseLeftButtonUp="Backdrop_MouseLeftButtonUp">
+        <ScrollViewer Margin="24" HorizontalAlignment="Center" VerticalAlignment="Center"
+                      HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+            <Image x:Name="PreviewImage" Stretch="None"
+                   Width="{Binding Source.PixelWidth, RelativeSource={RelativeSource Self}}"
+                   Height="{Binding Source.PixelHeight, RelativeSource={RelativeSource Self}}"/>
+        </ScrollViewer>
+    </Grid>
+</windows:AppWindow>

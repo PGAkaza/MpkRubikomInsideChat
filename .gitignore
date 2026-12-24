@@ -1,0 +1,15 @@
+.vs/
+.dotnet-cli/
+bin/
+obj/
+data/
+TestResults/
+*.user
+*.suo
+*.log
+*.db
+*.db-*
+*.key
+*.pfx
+.env
+.env.*

@@ -1,0 +1,44 @@
+﻿<Page x:Class="CorpChatApp.Pages.AppearancePage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      Title="Внешний вид" Style="{StaticResource AppPage}">
+    <ScrollViewer>
+        <StackPanel Style="{StaticResource SettingsContent}">
+            <TextBlock Text="Внешний вид" Style="{StaticResource PageHeading}"/>
+
+            <TextBlock Text="Тема" Style="{StaticResource FieldLabel}"/>
+
+            <RadioButton x:Name="LightRadio" Content="Светлая" GroupName="Theme"
+                         Click="Theme_Click" Tag="Light"/>
+            <RadioButton x:Name="DarkRadio" Content="Тёмная" GroupName="Theme"
+                         Click="Theme_Click" Tag="Dark"/>
+            <RadioButton x:Name="CustomRadio" Content="Своя" GroupName="Theme"
+                         Click="Theme_Click" Tag="Custom"/>
+
+            <TextBlock Text="Цвета темы" Style="{StaticResource FieldLabel}"/>
+            <StackPanel x:Name="PaletteActions" Margin="0,0,0,6">
+                <TextBlock Text="Формат цвета #RRGGBB или #AARRGGBB" Style="{StaticResource MutedText}" TextWrapping="Wrap"/>
+                <Button Content="Применить цвета" HorizontalAlignment="Left" Margin="0,6,0,0" Click="ApplyColors_Click"/>
+            </StackPanel>
+            <TextBlock x:Name="PaletteStatus" Style="{StaticResource StatusText}" Margin="0,0,0,6" Visibility="Collapsed"/>
+            <ItemsControl x:Name="PaletteList" MaxWidth="520" HorizontalAlignment="Left">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding Label}" ToolTip="{Binding Key}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                            <Border Grid.Column="1" Width="24" Height="24" Margin="8,0" CornerRadius="{StaticResource ControlCornerRadius}"
+                                    BorderThickness="1" Background="{Binding Swatch}" VerticalAlignment="Center"/>
+                            <TextBox Grid.Column="2" Width="96" IsReadOnly="{Binding IsReadOnly}" MaxLength="9"
+                                     Text="{Binding Hex, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding Label}"/>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</Page>
